@@ -1,7 +1,7 @@
 // Relais FFE : lit les pages publiques d'echecs.asso.fr et les renvoie en JSON.
 // Aucune écriture vers la FFE ici (l'envoi du PV sera un module séparé).
 const FFE = 'https://www.echecs.asso.fr/';
-const UA = 'Mozilla/5.0 (PV-FFE relais)';
+const UA = 'Mozilla/5.0 (competitions-equipes-ffe relais)';
 
 const ENT = {
   nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â', ccedil: 'ç', ocirc: 'ô', icirc: 'î', iuml: 'ï',

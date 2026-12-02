@@ -1,5 +1,5 @@
 // Coquille hors ligne : réseau d'abord, cache en secours (les données API ne sont pas mises en cache ici).
-const C = 'pv-ffe-v4';
+const C = 'competitions-equipes-ffe-v1';
 const SHELL = ['/', '/app.js', '/pdf.js', '/config.js', '/style.css', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

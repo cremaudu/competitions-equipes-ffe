@@ -1,4 +1,4 @@
-# PV FFE
+# Compétitions équipes FFE
 
 Appli mobile pour les capitaines d'équipes d'échecs : consulter les résultats interclubs de son club et envoyer rapidement les feuilles de match, sans attendre le site de la FFE (echecs.asso.fr), très lent les soirs de match.
 
@@ -42,7 +42,7 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-Le premier déploiement crée l'espace de stockage des copies et affiche l'adresse de l'appli, du type `https://pv-ffe.<votre-compte>.workers.dev`.
+Le premier déploiement crée l'espace de stockage des copies et affiche l'adresse de l'appli, du type `https://competitions-equipes-ffe.<votre-compte>.workers.dev`.
 
 Pour travailler en local :
 

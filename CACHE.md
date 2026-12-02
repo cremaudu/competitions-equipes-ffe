@@ -1,4 +1,4 @@
-# PV FFE Domloup — fonctionnement du cache
+# Compétitions équipes FFE — fonctionnement du cache
 
 11 novembre 2026
 
@@ -7,7 +7,7 @@
 L'appli garde les données à deux endroits pour ne presque jamais attendre le site de la FFE, qui met jusqu'à 30 secondes par page.
 
 1. **Le téléphone** garde ce qu'il a déjà affiché. C'est ce qui rend l'ouverture instantanée, même sans réseau.
-2. **Le relais** (le petit serveur Cloudflare, `pv-ffe.domloup.workers.dev`) garde une copie de chaque page FFE déjà lue. Cette copie est commune à tous les capitaines.
+2. **Le relais** (le petit serveur Cloudflare, `competitions-equipes-ffe.domloup.workers.dev`) garde une copie de chaque page FFE déjà lue. Cette copie est commune à tous les capitaines.
 3. **Le site FFE** n'est interrogé que lorsque la copie du relais manque ou est trop ancienne, et lors de la recharge du lundi matin.
 
 Le téléphone ne parle jamais directement au site FFE : il passe toujours par le relais.
@@ -25,7 +25,7 @@ Chaque donnée reçue est rangée dans le stockage du navigateur avec sa date. �
 
 Points à connaître :
 
-- Ce stockage est propre à chaque téléphone et à chaque adresse. Changer d'adresse (comme lors du passage à `pv-ffe.domloup.workers.dev`) ou vider les données du navigateur repart de zéro.
+- Ce stockage est propre à chaque téléphone et à chaque adresse. Changer d'adresse (comme lors des passages à `pv-ffe.domloup.workers.dev` puis à `competitions-equipes-ffe.domloup.workers.dev`) ou vider les données du navigateur repart de zéro.
 - Une réponse vide (page FFE en erreur) ne remplace jamais une bonne donnée déjà en mémoire.
 - Les feuilles de match en cours de saisie sont rangées au même endroit, mais ce ne sont pas des copies : elles n'existent que sur le téléphone qui les a saisies, jusqu'à l'envoi.
 - Les fichiers de l'appli elle-même (pages, logo) sont aussi gardés pour qu'elle s'ouvre hors ligne. Après une mise à jour, il faut fermer et rouvrir l'appli deux fois pour obtenir la nouvelle version.
@@ -34,7 +34,7 @@ Points à connaître :
 
 Le relais garde une copie durable de chaque page FFE et la sert toujours immédiatement quand elle existe.
 
-Les copies sont rangées dans un espace de stockage Cloudflare (KV, nommé `pv-ffe-cache`). Elles n'expirent pas toutes seules : une copie reste jusqu'à ce qu'une lecture plus récente la remplace.
+Les copies sont rangées dans un espace de stockage Cloudflare (KV, nommé `pv-ffe-cache` : nom d'origine du projet, conservé). Elles n'expirent pas toutes seules : une copie reste jusqu'à ce qu'une lecture plus récente la remplace.
 
 À chaque demande du téléphone :
 
@@ -64,7 +64,7 @@ Ordre de traitement :
 
 Les équipes d'un club adverse engagées dans un groupe non suivi ne sont pas chargées.
 
-**Suivi** : la page <https://pv-ffe.domloup.workers.dev/api/cron> donne l'heure de début, le nombre de pages faites, le reste à faire et les échecs. La première recharge chez Cloudflare a tourné le dimanche 15 novembre 2026 au lieu du lundi (95 pages, aucun échec) ; l'horaire a été corrigé le 20 novembre.
+**Suivi** : la page <https://competitions-equipes-ffe.domloup.workers.dev/api/cron> donne l'heure de début, le nombre de pages faites, le reste à faire et les échecs. La première recharge chez Cloudflare a tourné le dimanche 15 novembre 2026 au lieu du lundi (95 pages, aucun échec) ; l'horaire a été corrigé le 20 novembre.
 
 ## Récapitulatif par type de donnée
 

@@ -1,4 +1,4 @@
-/* PV FFE — interface mobile. Données : relais /api (pages publiques FFE), cache localStorage. */
+/* Compétitions équipes FFE — interface mobile. Données : relais /api (pages publiques FFE), cache localStorage. */
 const CFG = window.CONFIG;
 const $vue = document.getElementById('vue');
 const $modal = document.getElementById('modal');

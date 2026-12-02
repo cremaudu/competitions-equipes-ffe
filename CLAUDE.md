@@ -9,7 +9,7 @@ Application web mobile (PWA) pour les capitaines d'équipes d'échecs d'un club 
 ## Commandes
 
 - `node dev.mjs [port]` — serveur local (sert `public/` et exécute le worker dans Node). À préférer en local : `wrangler dev` démarre mais ses requêtes sortantes vers la FFE échouent sur ce poste (« internal error »).
-- `npx wrangler deploy` — déploiement Cloudflare Workers (après `npx wrangler login`).
+- `npx wrangler deploy` — déploiement Cloudflare Workers (après `npx wrangler login`). Projet renommé le 2 décembre 2026 (ex-`pv-ffe`) : le worker `pv-ffe` ne fait plus que rediriger (301) vers `competitions-equipes-ffe.domloup.workers.dev` (code hors dépôt, sans cron) ; l'espace KV garde son nom d'origine `pv-ffe-cache`.
 - `node --check public/app.js` puis `node --check src/worker.js` — vérification de syntaxe. Il n'y a ni tests ni linter.
 
 ## Architecture
