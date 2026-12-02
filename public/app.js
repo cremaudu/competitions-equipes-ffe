@@ -183,6 +183,7 @@ async function chargerSerie(fresh, moi) {
 // Identifiants gardés en mémoire seulement : redemandés à chaque ouverture de l'appli.
 let session = null; // { equipe, login, password, verif: 'encours' | 'ok' | 'inconnu' }
 let msgConnexion = '';
+let identifiants = false; // premier écran : choix de l'équipe et de l'action ; les identifiants ne sont demandés que pour envoyer
 
 function vueConnexion() {
   const parCat = CATS.map(([c, t]) => [t, equipesClub(c).filter((e) => e.id)]).filter(([, l]) => l.length);
@@ -191,13 +192,19 @@ function vueConnexion() {
   const avant = ['cEq', 'cLogin', 'cPwd'].map((id) => document.getElementById(id)?.value);
   $vue.innerHTML = `<form class="carte" id="cnx"><h2>Saisie d'une feuille de match</h2>
     <label>Équipe</label><select id="cEq" class="choix-equipe">${parCat.map(([t, l]) => { const o = l.map((e) => `<option value="${e.id}" ${e.id === dernier ? 'selected' : ''}>${esc(e.nom)} — ${esc(e.division)}</option>`).join(''); return parCat.length > 1 ? `<optgroup label="${t}">${o}</optgroup>` : o; }).join('')}</select>
-    <label>Code FFE (identifiant du site fédéral)</label><input id="cLogin" autocomplete="username" autocapitalize="characters" required>
+    ${identifiants ? `<label>Code FFE (identifiant du site fédéral)</label><input id="cLogin" autocomplete="username" autocapitalize="characters" required>
     <label>Mot de passe FFE</label><input id="cPwd" type="password" autocomplete="current-password" required>
     ${msgConnexion ? `<p class="err">${esc(msgConnexion)}</p>` : ''}
-    <p class="ligne"><button class="btn plein" ${eqs.length ? '' : 'disabled'}>Entrer</button>
+    <p class="ligne"><button class="btn plein">Entrer</button><button type="button" class="btn" id="annuler">Annuler</button></p>
+    <p class="note">Les identifiants sont vérifiés auprès de la FFE et ne sont pas conservés : ils sont redemandés à chaque ouverture.</p>`
+    : `<p class="ligne"><button type="button" class="btn plein" id="envoyer" ${eqs.length ? '' : 'disabled'}>Envoyer les résultats</button>
       <button type="button" class="btn" id="selection" ${eqs.length ? '' : 'disabled'}>Sélectionner les joueurs</button></p>
-    <p class="note">${eqs.length ? 'Les identifiants sont vérifiés auprès de la FFE et ne sont pas conservés : ils sont redemandés à chaque ouverture.' : 'Chargement de la liste des équipes… (le site FFE est lent)'}</p></form>`;
-  ['cEq', 'cLogin', 'cPwd'].forEach((id, i) => { if (avant[i]) document.getElementById(id).value = avant[i]; });
+    <p class="note">${eqs.length ? '« Sélectionner les joueurs » prépare et imprime la feuille de match, sans identifiants. « Envoyer les résultats » demande le code et le mot de passe FFE.' : 'Chargement de la liste des équipes… (le site FFE est lent)'}</p>`}</form>`;
+  ['cEq', 'cLogin', 'cPwd'].forEach((id, i) => { if (avant[i]) document.getElementById(id) && (document.getElementById(id).value = avant[i]); });
+  const garderEquipe = () => ecrire('derniereEquipe', +document.getElementById('cEq').value);
+  if (!identifiants) {
+    document.getElementById('envoyer').onclick = () => { garderEquipe(); identifiants = true; rendre(); document.getElementById('cLogin')?.focus(); };
+  } else document.getElementById('annuler').onclick = () => { garderEquipe(); identifiants = false; msgConnexion = ''; document.activeElement?.blur(); rendre(); };
   const sansIdentifiants = (mode) => {
     const equipe = eqs.find((e) => e.id === +document.getElementById('cEq').value);
     session = { equipe, [mode]: true, verif: mode };
@@ -205,7 +212,7 @@ function vueConnexion() {
     msgConnexion = ''; ronde = 0; recap = false;
     rendre(); chargerFeuille();
   };
-  document.getElementById('selection').onclick = () => sansIdentifiants('selection');
+  document.getElementById('selection')?.addEventListener('click', () => sansIdentifiants('selection'));
   document.getElementById('cnx').onsubmit = (ev) => {
     ev.preventDefault();
     const equipe = eqs.find((e) => e.id === +document.getElementById('cEq').value);
@@ -499,7 +506,7 @@ function brancherRondes() {
   $vue.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ronde = +b.dataset.r; recap = false; rendre(); chargerFeuille(); }));
 }
 function brancherQuitter() {
-  document.getElementById('quitter').onclick = () => { session = null; msgConnexion = ''; rendre(); };
+  document.getElementById('quitter').onclick = () => { session = null; identifiants = false; msgConnexion = ''; rendre(); };
 }
 
 /* ---------- Envoi du PV : rejoue le formulaire SaisiePV.aspx étape par étape via le relais ---------- */
