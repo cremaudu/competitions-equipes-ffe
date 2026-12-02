@@ -236,14 +236,13 @@ function vueConnexion() {
 /* ---------- Vue Feuille de match ---------- */
 const RES = [['GainBlanc', '1 - 0'], ['Nulle', '½ - ½'], ['GainNoir', '0 - 1']];
 const RES_AUTRES = [
-  ['GainBlancForfait', 'Gain gauche par forfait'], ['GainNoirForfait', 'Gain droite par forfait'],
-  ['DoubleDefaite', 'Double défaite'], ['NonAttribue', 'Non attribué'], ['Ajourne', 'Ajourné'],
-];
+  ['GainBlancForfait', 'Forfait (gain haut)'], ['GainNoirForfait', 'Forfait (gain bas)'],
+]; // Double défaite, Non attribué et Ajourné (aussi proposés par la FFE) retirés : à saisir sur le site FFE si besoin
 const LIB_RES = Object.fromEntries([...RES, ...RES_AUTRES]);
 // Points affichés en face de chaque joueur [gauche, droite] ; F = forfait
 const PTS = {
   GainBlanc: ['1', '0'], Nulle: ['½', '½'], GainNoir: ['0', '1'],
-  GainBlancForfait: ['1', 'F'], GainNoirForfait: ['F', '1'], DoubleDefaite: ['0', '0'],
+  GainBlancForfait: ['1', 'F'], GainNoirForfait: ['F', '1'],
 };
 const pts = (e, cote) => `<span class="pts">${PTS[e.res]?.[cote === 'g' ? 0 : 1] ?? ''}</span>`;
 let ronde = 0;
@@ -321,12 +320,14 @@ function texteRecap(f) {
 function manques(f) {
   const m = [];
   f.ech.forEach((e, i) => {
-    if (!e.res) m.push(`résultat éch. ${i + 1}`);
-    if (!/Forfait|NonAttribue|DoubleDefaite/.test(e.res) && (!code(e.g) || !code(e.d))) m.push(`code FFE éch. ${i + 1}`);
+    if (!LIB_RES[e.res]) m.push(`résultat éch. ${i + 1}`); // vide, ou retiré de la liste (feuille plus ancienne)
+    if (!/Forfait/.test(e.res) && (!code(e.g) || !code(e.d))) m.push(`code FFE éch. ${i + 1}`);
   });
   const codes = f.ech.flatMap((e) => [code(e.g), code(e.d)]).filter(Boolean);
   const doubles = [...new Set(codes.filter((c, i) => codes.indexOf(c) !== i))];
-  if (doubles.length) m.push('joueur en double (' + doubles.join(', ') + ')');
+  // Nom et échiquiers du joueur en double, pour le retrouver sans chercher son code
+  const ou = (cd) => f.ech.flatMap((e, i) => [e.g, e.d].filter((j) => code(j) === cd).map((j) => ({ j, n: i + 1 })));
+  doubles.forEach((cd) => { const l = ou(cd); m.push(`joueur en double (${cd} ${l[0].j.nom ?? ''}, éch. ${l.map((x) => x.n).join(' et ')})`.replace(/ +,/, ',')); });
   if (!f.capG?.ffe) m.push('capitaine ' + f.gauche);
   if (!f.capD?.ffe) m.push('capitaine ' + f.droite);
   // Arbitre facultatif (certaines divisions acceptent un arbitre sans titre FFE) : son nom va alors dans le commentaire
@@ -374,9 +375,9 @@ function vueSelection(h) {
   const doubles = [...new Set(choisis.map((j) => j.nom).filter((n, i, t) => t.indexOf(n) !== i))];
   const sansCode = choisis.filter((j) => !j.ffe);
   const quand = m ? [m.date, m.lieu].filter(Boolean).join(' · ') : '';
-  h += `<div class="carte"><h2>${esc(f.gauche)} — ${esc(f.droite)}</h2>
-    <p class="note">${quand ? esc(quand) : etat[path] === 'charge' ? 'Chargement de la date et du lieu… (le site FFE est lent)' : 'Date et lieu non connus : à compléter à la main.'}</p>
-    <p class="note">${esc(eq.nom)} a les <b>${c === 'g' ? 'Blancs' : 'Noirs'}</b> au 1er échiquier.</p>
+  h += `<div class="carte"><div class="entete-match"><h2 class="match">${esc(f.gauche)} — ${esc(f.droite)}</h2></div>
+    <p class="note info-match">${quand ? esc(quand) : etat[path] === 'charge' ? 'Chargement de la date et du lieu… (le site FFE est lent)' : 'Date et lieu non connus : à compléter à la main.'}</p>
+    <p class="note info-match">${esc(eq.nom)} a les <b>${c === 'g' ? 'Blancs' : 'Noirs'}</b> au 1er échiquier.</p>
     <div class="ligne"><span class="note">Échiquiers :</span><button class="btn" id="moins">−</button><b>${f.ech.length}</b><button class="btn" id="plus">+</button></div>
     ${etatJoueurs(eq.nom)}
     ${f.ech.map((e, i) => `<div class="ech"><div class="num">Échiquier ${i + 1}</div>
@@ -425,7 +426,8 @@ function vueFeuille() {
     const occupe = envoi?.encours;
     h += `<div class="carte"><h2>Récapitulatif</h2><pre id="txt">${esc(texteRecap(f))}</pre>
       ${f.envoyee ? `<p class="ok">Feuille enregistrée sur le site FFE le ${esc(f.envoyee)}.</p>` : ''}
-      ${m.length ? `<p class="err">Il manque : ${esc(m.join(', '))}</p>` : '<p class="note">Feuille complète.</p>'}
+      ${m.length ? [[m.filter((x) => !x.startsWith('joueur en double')), 'Il manque'], [m.filter((x) => x.startsWith('joueur en double')).map((x) => x.replace(/^joueur en double \((.*)\)$/, '$1')), 'Joueur en double']]
+        .filter(([l]) => l.length).map(([l, t]) => `<p class="err">${t} : ${esc(l.join(' ; '))}</p>`).join('') : '<p class="note">Feuille complète.</p>'}
       <div class="ligne"><button class="btn" id="retour" ${occupe ? 'disabled' : ''}>Modifier</button><button class="btn" id="copier">Copier</button></div>
       <div class="ligne" style="margin-top:10px">
         <button class="btn" id="tester" ${occupe ? 'disabled' : ''}>Validation de la saisie</button>
@@ -441,17 +443,17 @@ function vueFeuille() {
       else { e.target.dataset.sur = 1; e.target.textContent = 'Confirmer l’envoi définitif'; }
     };
   } else {
-    h += `<div class="carte"><h2>${esc(f.gauche)} — ${esc(f.droite)}</h2>
-      <p class="note">À gauche : l'équipe qui a les Blancs au 1er échiquier. « 1 - 0 » = gain du joueur de gauche. Score du match : seules les victoires comptent (règle FFE).</p>
-      <div class="score">${sg} - ${sd}</div>
-      <div class="ligne"><button class="btn" id="inverser">Inverser gauche / droite</button>
+    h += `<div class="carte"><div class="entete-match"><h2 class="match">${esc(f.gauche)} — ${esc(f.droite)}</h2>
+      <div class="score">${sg} - ${sd}</div></div>
+      <p class="note info-match">Sur chaque échiquier, en haut : ${esc(f.gauche)} (Blancs au 1er échiquier) ; en bas : ${esc(f.droite)}. « 1 - 0 » = gain du joueur du haut. Score du match : seules les victoires comptent (règle FFE).</p>
+      <div class="ligne"><button class="btn" id="inverser">Inverser les équipes</button>
         <span class="note">Échiquiers :</span><button class="btn" id="moins">−</button><b>${f.ech.length}</b><button class="btn" id="plus">+</button></div>
       ${etatJoueurs(f.gauche)}${etatJoueurs(f.droite)}
       ${f.ech.map((e, i) => `<div class="ech"><div class="num">Échiquier ${i + 1}</div>
         <div class="joueur"><span class="coul ${i % 2 ? 'n' : 'b'}"></span>${selPersonne([f.gauche], e.g, `data-j="${i}:g"`)}<span class="code">${esc(code(e.g))}</span>${pts(e, 'g')}</div>
         <div class="joueur"><span class="coul ${i % 2 ? 'b' : 'n'}"></span>${selPersonne([f.droite], e.d, `data-j="${i}:d"`)}<span class="code">${esc(code(e.d))}</span>${pts(e, 'd')}</div>
         <div class="res">${RES.map(([v, t]) => `<button data-res="${i}:${v}" class="${e.res === v ? 'actif' : ''}">${t}</button>`).join('')}
-          <select data-autre="${i}"><option value="">Autre</option>${RES_AUTRES.map(([v, t]) => `<option value="${v}" ${e.res === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <select data-autre="${i}" class="${RES_AUTRES.some(([v]) => v === e.res) ? 'actif' : ''}"><option value="">Autre</option>${RES_AUTRES.map(([v, t]) => `<option value="${v}" ${e.res === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div>`).join('')}
       <div class="ech">
         <label>Capitaine ${esc(f.gauche)}</label><div class="joueur">${selPersonne([f.gauche], f.capG, 'data-cap="capG"')}</div>

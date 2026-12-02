@@ -42,8 +42,8 @@ Les numéros de groupe FFE sont réattribués chaque saison. Toutes les copies s
 - `AutoComplete.ashx` ne cherche que sur le **début du nom de famille** ou le code FFE (« PIHAN Daniel » ne renvoie rien, « PIHAN » oui).
 - Formulaire `SaisiePV.aspx` (authentifié, postbacks ASP.NET avec `__VIEWSTATE`), champs préfixés `ctl00$ContentPlaceHolderMain$` :
   `SelectCompetition` → `SelectDivision` → `SelectGroupe` (postback à chaque sélection), `DropDownEquipeBlanc/Noir` (postback), `DropPtsBl/Nr$DropDownDecimal`, `DropPtsMatchBl/Nr$DropDownNumeric`, `RepeaterBoards$ctl00..ctl04$TextNrFFEBl | DropDownResult | TextNrFFENr`, `TextClubBlId/NrId`, `TextCapitaineBl/Nr`, `TextArbitre`, `TextCommentaire`, liens `LinkCmdSave` / `LinkCmdUndo`.
-  Valeurs de `DropDownResult` : `None, Nulle, GainBlanc, GainNoir, DoubleDefaite, GainBlancForfait, GainNoirForfait, NonAttribue, Ajourne`.
-- « Blanc » = l'équipe de **gauche**, celle qui a les Blancs au 1er échiquier ; `GainBlanc` = gain du joueur de gauche quel que soit l'échiquier. L'appli parle donc de gauche/droite.
+  Valeurs de `DropDownResult` : `None, Nulle, GainBlanc, GainNoir, DoubleDefaite, GainBlancForfait, GainNoirForfait, NonAttribue, Ajourne` (l'appli ne propose que les gains, la nulle et les gains par forfait).
+- « Blanc » = l'équipe de **gauche** (`f.gauche`), celle qui a les Blancs au 1er échiquier ; `GainBlanc` = gain du joueur de gauche quel que soit l'échiquier. À l'écran, les deux joueurs d'un échiquier sont l'un sous l'autre : l'interface dit donc « haut » (gauche) et « bas » (droite).
 
 ## Règle impérative
 

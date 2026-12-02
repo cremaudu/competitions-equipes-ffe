@@ -39,7 +39,8 @@ label { font-size:13px; color:var(--gris); display:block; margin-top:8px; }
 .joueur .pts { flex:none; width:22px; text-align:center; font-size:20px; font-weight:700; }
 .res { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
 .res button { padding:10px 0; border:1px solid var(--trait); border-radius:8px; background:var(--carte); color:var(--txt); font-size:16px; }
-.res button.actif { background:var(--ok); color:#fff; border-color:var(--ok); }
+.res button.actif, .res select.actif { background:var(--ok); color:#fff; border-color:var(--ok); }
+.res select.actif option { background:var(--carte); color:var(--txt); }
 .score { font-size:22px; font-weight:700; text-align:center; margin:6px 0; }
 pre { white-space:pre-wrap; font:13px/1.4 ui-monospace,monospace; background:var(--fond); padding:10px; border-radius:8px; margin:8px 0; }
 #modal { position:fixed; inset:0; background:#0008; z-index:10; display:flex; align-items:flex-start; justify-content:center; padding:40px 12px; }
@@ -64,3 +65,8 @@ table.detail { margin-top:14px; font-size:13px; }
 .cats { display:flex; margin-bottom:10px; border:1px solid var(--trait); border-radius:8px; overflow:hidden; }
 .cats button { flex:1; border:0; padding:10px; font-size:15px; background:var(--carte); color:var(--txt); }
 .cats button.actif { background:var(--jaune); color:#161616; font-weight:600; }
+/* Titre du match (sélection des joueurs, feuille de match) */
+.entete-match { border:2px solid var(--jaune); border-radius:10px; padding:8px 10px; margin-bottom:10px; }
+.carte h2.match { text-align:center; font-size:24px; margin:0; }
+.entete-match .score { font-size:24px; margin:4px 0 0; }
+.note.info-match { font-size:16px; }
