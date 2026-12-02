@@ -4,7 +4,7 @@ window.CONFIG = {
   // Saison : à changer chaque rentrée, avec la liste des groupes (les anciennes données sont alors écartées)
   saison: '2026-2027',
   // Nom de l'appli (titre de la page et nom une fois installée sur le téléphone)
-  appli: 'PV FFE Domloup',
+  appli: 'Équipes FFE Domloup',
   club: {
     // Début du nom des équipes dans les classements FFE (« Domloup » pour « Domloup 3 ») ; affiché dans l'en-tête
     nom: 'Domloup',

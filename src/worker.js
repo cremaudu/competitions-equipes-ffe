@@ -234,7 +234,7 @@ function config(env) {
     const js = await (await env.ASSETS.fetch(new Request('https://assets/config.js'))).text();
     const chaine = (cle) => js.match(new RegExp(cle + ':\\s*([\'"])(.*?)\\1'))?.[2];
     return {
-      appli: chaine('appli') ?? 'PV FFE',
+      appli: chaine('appli') ?? 'Équipes FFE',
       entete: chaine('entete') ?? '#161616',
       saison: chaine('saison'),
       club: +js.match(/ref:\s*(\d+)/)[1],
@@ -319,7 +319,7 @@ export default {
       if (u.pathname === '/manifest.webmanifest') {
         const cfg = await config(envBrut);
         return new Response(JSON.stringify({
-          name: cfg.appli, short_name: 'PV FFE', start_url: '/', display: 'standalone', background_color: '#f4f4f2', theme_color: cfg.entete,
+          name: cfg.appli, short_name: 'Équipes FFE', start_url: '/', display: 'standalone', background_color: '#f4f4f2', theme_color: cfg.entete,
           icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
         }), { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8' } });
       }
