@@ -27,6 +27,8 @@ tr.club td { background:var(--club); font-weight:600; }
 .btn:disabled { opacity:.5; }
 .ligne { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 select, input, textarea { font:inherit; width:100%; padding:9px; border:1px solid var(--trait); border-radius:8px; background:var(--carte); color:var(--txt); }
+/* Équipe de la feuille de match : le choix principal de l'écran, mis en avant */
+select.choix-equipe { border:2px solid var(--jaune); background:color-mix(in srgb, var(--jaune) 14%, var(--carte)); font-weight:600; font-size:17px; padding:11px 9px; }
 label { font-size:13px; color:var(--gris); display:block; margin-top:8px; }
 .ech { border-top:1px solid var(--trait); padding:10px 0; }
 .ech .num { font-weight:700; margin-bottom:4px; }

@@ -190,7 +190,7 @@ function vueConnexion() {
   const dernier = lire('derniereEquipe');
   const avant = ['cEq', 'cLogin', 'cPwd'].map((id) => document.getElementById(id)?.value);
   $vue.innerHTML = `<form class="carte" id="cnx"><h2>Saisie d'une feuille de match</h2>
-    <label>Équipe</label><select id="cEq">${parCat.map(([t, l]) => { const o = l.map((e) => `<option value="${e.id}" ${e.id === dernier ? 'selected' : ''}>${esc(e.nom)} — ${esc(e.division)}</option>`).join(''); return parCat.length > 1 ? `<optgroup label="${t}">${o}</optgroup>` : o; }).join('')}</select>
+    <label>Équipe</label><select id="cEq" class="choix-equipe">${parCat.map(([t, l]) => { const o = l.map((e) => `<option value="${e.id}" ${e.id === dernier ? 'selected' : ''}>${esc(e.nom)} — ${esc(e.division)}</option>`).join(''); return parCat.length > 1 ? `<optgroup label="${t}">${o}</optgroup>` : o; }).join('')}</select>
     <label>Code FFE (identifiant du site fédéral)</label><input id="cLogin" autocomplete="username" autocapitalize="characters" required>
     <label>Mot de passe FFE</label><input id="cPwd" type="password" autocomplete="current-password" required>
     ${msgConnexion ? `<p class="err">${esc(msgConnexion)}</p>` : ''}
