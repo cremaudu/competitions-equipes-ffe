@@ -11,16 +11,16 @@ Le projet a été écrit pour l'Échiquier Domloupéen. Il s'adapte à un autre 
 - **Résultats** : classement et calendrier de chaque équipe du club, vue de toutes les équipes pour une ronde, détail des parties d'une ronde jouée.
 - **Feuille de match** : saisie hors ligne des joueurs, résultats, capitaines et arbitre, avec les joueurs de chaque équipe proposés d'office et une recherche par nom ou code FFE.
 - **Sélection des joueurs** : choix des joueurs de l'équipe avant le match et impression (PDF) de la feuille de match papier, sans identifiants.
-- **Envoi à la FFE** : l'appli remplit le formulaire fédéral étape par étape. Un bouton « Tester sans enregistrer » va jusqu'au bout sans rien enregistrer ; l'envoi réel demande une confirmation.
+- **Envoi à la FFE** : l'appli remplit le formulaire fédéral étape par étape. Un bouton « Validation de la saisie » va jusqu'au bout sans rien enregistrer ; l'envoi réel demande une confirmation.
 - **Mode démo** : toute la saisie sans identifiants, envoi désactivé.
 
 Les identifiants FFE du capitaine sont demandés à chaque ouverture et ne sont jamais conservés, ni sur le téléphone ni sur le relais.
 
 ## État du projet
 
-- L'affichage des résultats et la saisie sont utilisés en conditions réelles.
-- Le test sans enregistrement a été validé sur le site FFE.
-- **L'enregistrement réel d'une feuille n'a encore jamais été exécuté.** Lors d'un premier envoi, garder le site FFE en secours.
+- **L'appli est fonctionnelle** : elle a été utilisée un jour d'interclubs, de la saisie de la feuille de match jusqu'à son envoi au site FFE.
+- L'affichage des résultats, la sélection des joueurs, l'impression de la feuille papier et la validation de la saisie sont utilisés en conditions réelles, pour les équipes adultes comme pour les équipes de jeunes.
+- Le site FFE reste le recours si un envoi échoue (site indisponible, formulaire modifié).
 - Seul le barème « Adulte » est géré (seules les victoires comptent dans le score du match). Les barèmes « Criterium » et « Jeune » ne le sont pas : l'appli refuse alors l'envoi.
 
 ## Fonctionnement
@@ -78,7 +78,7 @@ Les équipes, leurs identifiants et leurs adversaires sont ensuite déduits des 
 
 ## Changement de saison
 
-La FFE réattribue les numéros de groupe chaque saison. À la rentrée, mettre à jour `saison` et `groupes` dans `public/config.js`, puis redéployer. Les anciennes copies sont alors ignorées par le relais et effacées des téléphones.
+La FFE réattribue les numéros de groupe chaque saison. À la rentrée, mettre à jour `saison`, `groupes` et `groupesJeunes` dans `public/config.js`, puis redéployer. Les anciennes copies sont alors ignorées par le relais et effacées des téléphones.
 
 ## Limites connues
 

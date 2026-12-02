@@ -34,6 +34,7 @@ label { font-size:13px; color:var(--gris); display:block; margin-top:8px; }
 .joueur .coul { width:18px; height:18px; border-radius:50%; border:2px solid var(--gris); flex:none; }
 .joueur .coul.b { background:#fff; } .joueur .coul.n { background:#222; }
 .joueur .code { font-size:12px; color:var(--gris); flex:none; min-width:54px; text-align:right; }
+.joueur .pts { flex:none; width:22px; text-align:center; font-size:20px; font-weight:700; }
 .res { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
 .res button { padding:10px 0; border:1px solid var(--trait); border-radius:8px; background:var(--carte); color:var(--txt); font-size:16px; }
 .res button.actif { background:var(--ok); color:#fff; border-color:var(--ok); }

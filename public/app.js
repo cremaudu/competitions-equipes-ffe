@@ -234,6 +234,12 @@ const RES_AUTRES = [
   ['DoubleDefaite', 'Double défaite'], ['NonAttribue', 'Non attribué'], ['Ajourne', 'Ajourné'],
 ];
 const LIB_RES = Object.fromEntries([...RES, ...RES_AUTRES]);
+// Points affichés en face de chaque joueur [gauche, droite] ; F = forfait
+const PTS = {
+  GainBlanc: ['1', '0'], Nulle: ['½', '½'], GainNoir: ['0', '1'],
+  GainBlancForfait: ['1', 'F'], GainNoirForfait: ['F', '1'], DoubleDefaite: ['0', '0'],
+};
+const pts = (e, cote) => `<span class="pts">${PTS[e.res]?.[cote === 'g' ? 0 : 1] ?? ''}</span>`;
 let ronde = 0;
 let recap = false;
 
@@ -416,10 +422,10 @@ function vueFeuille() {
       ${m.length ? `<p class="err">Il manque : ${esc(m.join(', '))}</p>` : '<p class="note">Feuille complète.</p>'}
       <div class="ligne"><button class="btn" id="retour" ${occupe ? 'disabled' : ''}>Modifier</button><button class="btn" id="copier">Copier</button></div>
       <div class="ligne" style="margin-top:10px">
-        <button class="btn" id="tester" ${occupe || session.demo ? 'disabled' : ''}>Tester sans enregistrer</button>
+        <button class="btn" id="tester" ${occupe || session.demo ? 'disabled' : ''}>Validation de la saisie</button>
         <button class="btn plein" id="envoyer" ${occupe || m.length || f.envoyee || session.demo ? 'disabled' : ''}>Envoyer à la FFE</button></div>
-      ${session.demo ? '<p class="note">Mode démo : le test et l’envoi demandent une connexion avec les identifiants FFE.</p>' : ''}
-      <p class="note">« Tester » ouvre le formulaire FFE sur ce match sans rien enregistrer. « Envoyer » l'enregistre : la feuille part au directeur de groupe. Compter 4 à 5 minutes le soir.</p>
+      ${session.demo ? '<p class="note">Mode démo : la validation et l’envoi demandent une connexion avec les identifiants FFE.</p>' : ''}
+      <p class="note">« Validation de la saisie » ouvre le formulaire FFE sur ce match et contrôle la feuille sans rien enregistrer. « Envoyer » l'enregistre : la feuille part au directeur de groupe. Compter 4 à 5 minutes le soir.</p>
       ${vueEnvoi()}</div>`;
     $vue.innerHTML = h;
     document.getElementById('retour').onclick = () => { recap = false; envoi = null; rendre(); };
@@ -437,8 +443,8 @@ function vueFeuille() {
         <span class="note">Échiquiers :</span><button class="btn" id="moins">−</button><b>${f.ech.length}</b><button class="btn" id="plus">+</button></div>
       ${etatJoueurs(f.gauche)}${etatJoueurs(f.droite)}
       ${f.ech.map((e, i) => `<div class="ech"><div class="num">Échiquier ${i + 1}</div>
-        <div class="joueur"><span class="coul ${i % 2 ? 'n' : 'b'}"></span>${selPersonne([f.gauche], e.g, `data-j="${i}:g"`)}<span class="code">${esc(code(e.g))}</span></div>
-        <div class="joueur"><span class="coul ${i % 2 ? 'b' : 'n'}"></span>${selPersonne([f.droite], e.d, `data-j="${i}:d"`)}<span class="code">${esc(code(e.d))}</span></div>
+        <div class="joueur"><span class="coul ${i % 2 ? 'n' : 'b'}"></span>${selPersonne([f.gauche], e.g, `data-j="${i}:g"`)}<span class="code">${esc(code(e.g))}</span>${pts(e, 'g')}</div>
+        <div class="joueur"><span class="coul ${i % 2 ? 'b' : 'n'}"></span>${selPersonne([f.droite], e.d, `data-j="${i}:d"`)}<span class="code">${esc(code(e.d))}</span>${pts(e, 'd')}</div>
         <div class="res">${RES.map(([v, t]) => `<button data-res="${i}:${v}" class="${e.res === v ? 'actif' : ''}">${t}</button>`).join('')}
           <select data-autre="${i}"><option value="">Autre</option>${RES_AUTRES.map(([v, t]) => `<option value="${v}" ${e.res === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div>`).join('')}
@@ -507,9 +513,9 @@ const sansAccent = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 function vueEnvoi() {
   if (!envoi) return '';
   // Un test ou un envoi ne s'affiche que sur sa propre feuille
-  if (envoi.cle !== cleFeuille()) return envoi.encours ? '<p class="note">Un test ou un envoi est en cours pour une autre feuille.</p>' : '';
+  if (envoi.cle !== cleFeuille()) return envoi.encours ? '<p class="note">Une validation ou un envoi est en cours pour une autre feuille.</p>' : '';
   const ic = { fait: '✓', encours: '…', erreur: '✗' };
-  return `<div class="ech"><div class="num">${envoi.reel ? 'Envoi à la FFE' : 'Test sans enregistrement'}</div>
+  return `<div class="ech"><div class="num">${envoi.reel ? 'Envoi à la FFE' : 'Validation de la saisie'}</div>
     ${envoi.etapes.map((e) => `<div class="etape ${e.etat}">${ic[e.etat]} ${esc(e.t)}</div>`).join('')}
     ${envoi.erreur ? `<p class="err">${esc(envoi.erreur)}</p>` : ''}
     ${envoi.bilan ? `<p class="${envoi.bilanOk ? 'ok' : 'err'}">${esc(envoi.bilan)}</p>` : ''}
@@ -594,13 +600,12 @@ async function envoyer(f, reel) {
     }
     if (!reel) {
       e.bilanOk = true;
-      e.bilan = 'Test réussi : le formulaire FFE est ouvert sur le bon match et prêt à recevoir la feuille. Rien n’a été enregistré.' + (sansCommentaire(eq.groupe) && f.commentaire?.trim() ? ' Attention : ce formulaire n’a pas de champ commentaire, le commentaire ne sera pas transmis.' : '');
-      e.detail = Object.entries(valeurs).map(([k, v]) => `${k.replace(PF, '').replace('RepeaterBoards$', '')} = ${v}`).join('\n');
+      e.bilan = 'Validation réussie : le formulaire FFE est ouvert sur le bon match et prêt à recevoir la feuille. Rien n’a été enregistré.' + (sansCommentaire(eq.groupe) && f.commentaire?.trim() ? ' Attention : ce formulaire n’a pas de champ commentaire, le commentaire ne sera pas transmis.' : '');
     } else {
       await etape('Enregistrement de la feuille', () => post('pv/etape', { cookie: form.cookie, cible: 'LinkCmdSave', confirme: true, champs: { ...form.champs, ...valeurs } }), 1);
       e.bilanOk = confirme(form.texte);
       e.bilan = e.bilanOk ? 'La FFE confirme l’enregistrement.' : 'Réponse FFE à vérifier ci-dessous : l’enregistrement n’est pas confirmé.';
-      e.detail = form.texte.slice(0, 700);
+      if (!e.bilanOk) e.detail = form.texte.slice(0, 700); // réponse FFE montrée seulement si l'enregistrement n'est pas confirmé
       if (e.bilanOk) { f.envoyee = new Date().toLocaleString('fr-FR'); ecrire(cle, f); charger(pGroupe(eq.groupe), 0, true); }
     }
   } catch (err) {
