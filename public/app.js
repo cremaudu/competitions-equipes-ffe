@@ -195,7 +195,6 @@ function vueConnexion() {
     <label>Mot de passe FFE</label><input id="cPwd" type="password" autocomplete="current-password" required>
     ${msgConnexion ? `<p class="err">${esc(msgConnexion)}</p>` : ''}
     <p class="ligne"><button class="btn plein" ${eqs.length ? '' : 'disabled'}>Entrer</button>
-      <button type="button" class="btn" id="demo" ${eqs.length ? '' : 'disabled'}>Mode démo (sans identifiants)</button>
       <button type="button" class="btn" id="selection" ${eqs.length ? '' : 'disabled'}>Sélectionner les joueurs</button></p>
     <p class="note">${eqs.length ? 'Les identifiants sont vérifiés auprès de la FFE et ne sont pas conservés : ils sont redemandés à chaque ouverture.' : 'Chargement de la liste des équipes… (le site FFE est lent)'}</p></form>`;
   ['cEq', 'cLogin', 'cPwd'].forEach((id, i) => { if (avant[i]) document.getElementById(id).value = avant[i]; });
@@ -206,7 +205,7 @@ function vueConnexion() {
     msgConnexion = ''; ronde = 0; recap = false;
     rendre(); chargerFeuille();
   };
-  for (const mode of ['demo', 'selection']) document.getElementById(mode).onclick = () => sansIdentifiants(mode);
+  document.getElementById('selection').onclick = () => sansIdentifiants('selection');
   document.getElementById('cnx').onsubmit = (ev) => {
     ev.preventDefault();
     const equipe = eqs.find((e) => e.id === +document.getElementById('cEq').value);
@@ -245,7 +244,7 @@ let recap = false;
 
 const monMatch = (r) => r.matchs.find((m) => joue(m, session.equipe.nom));
 const dejaSaisie = (r) => { const m = monMatch(r); return !m || /\d/.test(m.sd); };
-const cleFeuille = () => `${session.selection ? 'selection' : session.demo ? 'feuille-demo' : 'feuille'}:${session.equipe.id}:${ronde}`;
+const cleFeuille = () => `${session.selection ? 'selection' : 'feuille'}:${session.equipe.id}:${ronde}`;
 // Un seul objet en mémoire par feuille : les mises à jour asynchrones (codes FFE) ne s'écrasent pas.
 let courante = { cle: null, f: null };
 function feuille() {
@@ -402,7 +401,7 @@ function vueSelection(h) {
 function vueFeuille() {
   if (!session) return vueConnexion();
   const eq = session.equipe, g = enCache(pGroupe(eq.groupe));
-  const verif = { encours: 'vérification des identifiants…', ok: 'identifiants vérifiés ✓', inconnu: 'identifiants non vérifiés (FFE injoignable)', demo: 'mode démo : aucun envoi possible', selection: 'sélection des joueurs' }[session.verif];
+  const verif = { encours: 'vérification des identifiants…', ok: 'identifiants vérifiés ✓', inconnu: 'identifiants non vérifiés (FFE injoignable)', selection: 'sélection des joueurs' }[session.verif];
   let h = `<p class="note ligne"><b>${esc(eq.nom)} · ${esc(eq.division)}</b><span>${verif}</span><button class="btn" id="quitter">Quitter</button></p>`;
   if (!g) { $vue.innerHTML = h + '<p class="note">Chargement du calendrier… (le site FFE est lent)</p>'; brancherQuitter(); return; }
   const libres = g.rondes.filter((r) => !dejaSaisie(r));
@@ -422,9 +421,8 @@ function vueFeuille() {
       ${m.length ? `<p class="err">Il manque : ${esc(m.join(', '))}</p>` : '<p class="note">Feuille complète.</p>'}
       <div class="ligne"><button class="btn" id="retour" ${occupe ? 'disabled' : ''}>Modifier</button><button class="btn" id="copier">Copier</button></div>
       <div class="ligne" style="margin-top:10px">
-        <button class="btn" id="tester" ${occupe || session.demo ? 'disabled' : ''}>Validation de la saisie</button>
-        <button class="btn plein" id="envoyer" ${occupe || m.length || f.envoyee || session.demo ? 'disabled' : ''}>Envoyer à la FFE</button></div>
-      ${session.demo ? '<p class="note">Mode démo : la validation et l’envoi demandent une connexion avec les identifiants FFE.</p>' : ''}
+        <button class="btn" id="tester" ${occupe ? 'disabled' : ''}>Validation de la saisie</button>
+        <button class="btn plein" id="envoyer" ${occupe || m.length || f.envoyee ? 'disabled' : ''}>Envoyer à la FFE</button></div>
       <p class="note">« Validation de la saisie » ouvre le formulaire FFE sur ce match et contrôle la feuille sans rien enregistrer. « Envoyer » l'enregistre : la feuille part au directeur de groupe. Compter 4 à 5 minutes le soir.</p>
       ${vueEnvoi()}</div>`;
     $vue.innerHTML = h;

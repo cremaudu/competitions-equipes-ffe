@@ -12,7 +12,6 @@ Le projet a été écrit pour l'Échiquier Domloupéen. Il s'adapte à un autre 
 - **Feuille de match** : saisie hors ligne des joueurs, résultats, capitaines et arbitre, avec les joueurs de chaque équipe proposés d'office et une recherche par nom ou code FFE.
 - **Sélection des joueurs** : choix des joueurs de l'équipe avant le match et impression (PDF) de la feuille de match papier, sans identifiants.
 - **Envoi à la FFE** : l'appli remplit le formulaire fédéral étape par étape. Un bouton « Validation de la saisie » va jusqu'au bout sans rien enregistrer ; l'envoi réel demande une confirmation.
-- **Mode démo** : toute la saisie sans identifiants, envoi désactivé.
 
 Les identifiants FFE du capitaine sont demandés à chaque ouverture et ne sont jamais conservés, ni sur le téléphone ni sur le relais.
 
