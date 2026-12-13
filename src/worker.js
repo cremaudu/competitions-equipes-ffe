@@ -201,8 +201,11 @@ async function detailRonde(groupe, n, env, fresh, force) {
   const c = await env.CACHE.getWithMetadata(cle, 'json');
   // Une ronde entièrement jouée ne change plus ; sinon la copie vaut 10 minutes
   if (!force && c.value && (c.metadata?.finie ? !fresh : Date.now() - c.metadata.t < 600000 && !fresh)) return { data: c.value, t: c.metadata.t, finie: c.metadata.finie };
-  const { text: html } = await ffe(pGroupe(groupe), env, fresh);
-  const cible = [...html.matchAll(/__doPostBack\('([^']*LinkCmdRonde)',''\)"[^>]*>\s*Ronde&nbsp;(\d+)/g)].find((x) => +x[2] === +n)?.[1];
+  // La copie de la page du groupe suffit pour le postback (le détail est lu en direct) ; relue seulement si la ronde n'y figure pas
+  const lien = (html) => [...html.matchAll(/__doPostBack\('([^']*LinkCmdRonde)',''\)"[^>]*>\s*Ronde&nbsp;(\d+)/g)].find((x) => +x[2] === +n)?.[1];
+  let { text: html } = await ffe(pGroupe(groupe), env, false);
+  if (!lien(html)) html = (await ffe(pGroupe(groupe), env, true)).text;
+  const cible = lien(html);
   if (!cible) throw new Error('ronde inconnue');
   const body = new URLSearchParams(parseForm(html).champs);
   body.set('__EVENTTARGET', cible);

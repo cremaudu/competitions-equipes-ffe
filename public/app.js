@@ -152,11 +152,18 @@ async function detailRonde(groupe, n, equipe) {
     ${m.parties.map((p) => `<tr><td class="dom">${esc(p.g)}</td><td class="sc">${esc(p.res)}</td><td class="ext">${esc(p.d)}</td></tr>`).join('')}</table>`).join('');
   $modal.onclick = (e) => { if (e.target === $modal) fermer(); };
   const c = lire('c:' + path);
-  dessiner(c ? contenu(c.d) : '<p class="note">Chargement… (le site FFE est lent)</p>');
+  // Un match dont le groupe donne le score mais dont le détail n'a ni score ni parties : copie dépassée
+  // (feuille saisie après la copie), à redemander au site FFE en ignorant aussi la copie du relais.
+  const joues = enCache(pGroupe(groupe))?.rondes.find((r) => r.n === n)?.matchs.filter((m) => /\d/.test(m.sd)) ?? [];
+  const perime = (d) => joues.some((m) => { const x = d.find((x) => x.dom === m.dom && x.ext === m.ext); return !x || !/\d/.test(x.score) || !x.parties.length; });
+  const fresh = !!c && perime(c.d);
+  dessiner(c ? contenu(c.d) + (fresh ? '<p class="note">Actualisation… (le site FFE est lent)</p>' : '') : '<p class="note">Chargement… (le site FFE est lent)</p>');
   // Une ronde complète ne change plus : pas de nouvelle requête pendant une semaine
-  if (c && Date.now() - c.t < (c.d.every((m) => /\d/.test(m.score)) ? 168 * H : 10 * MIN)) return;
+  if (c && !fresh && Date.now() - c.t < (c.d.every((m) => /\d/.test(m.score)) ? 168 * H : 10 * MIN)) return;
   try {
-    const d = await api(path);
+    let d = await api(path + (fresh ? '?fresh' : ''));
+    // Première ouverture : la copie du relais peut elle-même être dépassée
+    if (!fresh && d.length && perime(d)) d = await api(path + '?fresh');
     if (d.length) ecrire('c:' + path, { t: Date.now(), d });
     if (!$modal.hidden) dessiner(d.length ? contenu(d) : '<p class="note">Aucun détail publié pour cette ronde.</p>');
   } catch (e) { if (!c && !$modal.hidden) dessiner(`<p class="err">Erreur : ${esc(e.message)}</p>`); }
