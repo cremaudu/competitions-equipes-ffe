@@ -230,24 +230,92 @@ const page = async (path, parse, env, fresh) => { const { text, t } = await ffe(
    d'une file d'attente gardée dans KV, jusqu'à épuisement. */
 const PAR_PASSAGE = 4;
 
-// Club et groupes suivis : lus dans public/config.js pour ne pas dupliquer la configuration
-let cfgMemo; // lue une fois par instance du worker (un déploiement en crée de nouvelles)
-function config(env) {
-  return (cfgMemo ??= (async () => {
+/* ---------- Réglages ----------
+   Valeurs de public/config.js (lues par expressions régulières : clés au nom unique, valeurs littérales simples),
+   remplacées par celles enregistrées depuis la page /admin (clé KV « reglages », hors saison). Elles s'appliquent
+   aussi à l'appli, par /api/config.js. */
+let baseMemo; // config.js lu une fois par instance du worker (un déploiement en crée de nouvelles)
+function base(env) {
+  return (baseMemo ??= (async () => {
     const js = await (await env.ASSETS.fetch(new Request('https://assets/config.js'))).text();
-    const chaine = (cle) => js.match(new RegExp(cle + ':\\s*([\'"])(.*?)\\1'))?.[2];
+    const chaine = (k) => js.match(new RegExp('^\\s*' + k + ':\\s*([\'"])(.*?)\\1', 'm'))?.[2];
+    const nombre = (k) => +(js.match(new RegExp('^\\s*' + k + ':\\s*(\\d+)', 'm'))?.[1] ?? 0);
+    const liste = (k) => (js.match(new RegExp('^\\s*' + k + ':\\s*\\[([^\\]]*)\\]', 'm'))?.[1] ?? '').split(',').map(Number).filter(Boolean);
+    const couleur = (k, d) => js.match(new RegExp('\\b' + k + ":\\s*'(#[0-9a-fA-F]{6})'"))?.[1] ?? d;
+    const nom = chaine('nom') ?? '';
     return {
-      appli: chaine('appli') ?? 'Équipes FFE',
-      entete: chaine('entete') ?? '#161616',
-      saison: chaine('saison'),
-      club: +js.match(/ref:\s*(\d+)/)[1],
-      // Adultes et jeunes
-      groupes: ['groupes', 'groupesJeunes'].flatMap((cle) => (js.match(new RegExp('\\b' + cle + ':\\s*\\[([^\\]]*)\\]'))?.[1] ?? '').split(',')).map(Number).filter(Boolean),
+      saison: chaine('saison') ?? '', appli: chaine('appli') ?? 'Équipes FFE',
+      club: { nom, titre: chaine('titre') ?? '', nomComplet: chaine('nomComplet') ?? '', ref: nombre('ref'), logo: chaine('logo') ?? '' },
+      couleurs: { entete: couleur('entete', '#161616'), accent: couleur('accent', '#f6c500'), bouton: couleur('bouton', '#0070c0') },
+      groupes: liste('groupes'), groupesJeunes: liste('groupesJeunes'), echiquiers: nombre('echiquiers') || 5,
     };
   })());
 }
+// Réglages en vigueur (forme de window.CONFIG). env : celui du worker, sans préfixe de saison.
+async function reglages(env) {
+  const b = await base(env), k = await env.CACHE.get('reglages', 'json');
+  return k ? { ...b, ...k, club: { ...b.club, ...k.club }, couleurs: { ...b.couleurs, ...k.couleurs } } : b;
+}
+// Ce dont le relais a besoin : saison, club et groupes suivis (adultes et jeunes)
+async function config(env) {
+  const o = await reglages(env);
+  return { appli: o.appli, entete: o.couleurs.entete, saison: o.saison, club: o.club.ref, groupes: [...o.groupes, ...o.groupesJeunes] };
+}
 
-// Toutes les copies sont rangées sous la saison de config.js : la FFE réattribue les numéros de groupe
+class Refus extends Error { constructor(status, message) { super(message); this.status = status; } }
+// Réglages envoyés par la page /admin : vérifiés champ par champ (Refus 400 sinon)
+function valider(o) {
+  const err = (m) => { throw new Refus(400, m); };
+  const texte = (v, max, nom) => (typeof v === 'string' && v.trim().length <= max ? v.trim() : err(nom + ' : ' + max + ' caractères au plus'));
+  const couleur = (v) => (/^#[0-9a-fA-F]{6}$/.test(v ?? '') ? v : err('couleur invalide'));
+  const groupes = (v, nom) => (Array.isArray(v) && v.length <= 30 && v.every((g) => Number.isInteger(g) && g > 0 && g < 1e7) ? [...new Set(v)] : err(nom + ' : numéros de groupe FFE attendus'));
+  const s = String(o.saison ?? '').match(/^(\d{4})-(\d{4})$/);
+  if (!s || +s[2] !== +s[1] + 1) err('saison : de la forme 2026-2027');
+  const c = o.club ?? {};
+  const logo = texte(c.logo ?? '', 200, 'logo');
+  if (logo && !/^[\w.\/-]+$/.test(logo) && !/^https:\/\/\S+$/.test(logo)) err('logo : nom de fichier de public/ ou adresse https');
+  if (!Number.isInteger(c.ref) || c.ref <= 0) err('numéro FFE du club invalide');
+  const adultes = groupes(o.groupes, 'groupes adultes'), jeunes = groupes(o.groupesJeunes, 'groupes jeunes');
+  if (!adultes.length && !jeunes.length) err('au moins un groupe à suivre');
+  if (adultes.some((g) => jeunes.includes(g))) err('un groupe ne peut pas être à la fois adultes et jeunes');
+  if (!Number.isInteger(o.echiquiers) || o.echiquiers < 1 || o.echiquiers > 16) err("nombre d'échiquiers : de 1 à 16");
+  return {
+    saison: o.saison, appli: texte(o.appli, 60, "nom de l'appli") || err("nom de l'appli vide"),
+    club: {
+      nom: texte(c.nom, 40, 'nom du club') || err('nom du club vide'), titre: texte(c.titre ?? '', 40, 'titre'),
+      nomComplet: texte(c.nomComplet ?? '', 80, 'nom complet'), ref: c.ref, logo,
+    },
+    couleurs: { entete: couleur(o.couleurs?.entete), accent: couleur(o.couleurs?.accent), bouton: couleur(o.couleurs?.bouton) },
+    groupes: adultes, groupesJeunes: jeunes, echiquiers: o.echiquiers,
+  };
+}
+
+/* Page /admin : protégée par le mot de passe ADMIN_MDP (secret Cloudflare : npx wrangler secret put ADMIN_MDP ;
+   en local : .dev.vars), envoyé dans l'en-tête Authorization: Bearer. Sans secret, l'administration est fermée. */
+function autorise(req, env) {
+  const mdp = env.ADMIN_MDP, recu = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+  if (!mdp) throw new Refus(503, "mot de passe d'administration non configuré (npx wrangler secret put ADMIN_MDP)");
+  let diff = mdp.length ^ recu.length; // comparaison en temps constant
+  for (let i = 0; i < mdp.length; i++) diff |= mdp.charCodeAt(i) ^ recu.charCodeAt(i);
+  if (diff) throw new Refus(401, 'mot de passe incorrect');
+}
+async function admin(req, env, chemin) {
+  autorise(req, env);
+  if (chemin === 'etat' && req.method === 'GET') {
+    return { reglages: await reglages(env), defaut: await base(env), modifie: !!(await env.CACHE.get('reglages')) };
+  }
+  if (chemin === 'config' && req.method === 'POST') {
+    let o;
+    try { o = await req.json(); } catch { throw new Refus(400, 'JSON attendu'); }
+    o = valider(o);
+    await env.CACHE.put('reglages', JSON.stringify(o));
+    return { reglages: o };
+  }
+  if (chemin === 'config' && req.method === 'DELETE') { await env.CACHE.delete('reglages'); return { reglages: await base(env) }; }
+  throw new Refus(404, 'inconnu');
+}
+
+// Toutes les copies sont rangées sous la saison des réglages : la FFE réattribue les numéros de groupe
 // d'une saison à l'autre, changer la saison repart donc de copies neuves.
 async function parSaison(env) {
   const prefixe = (await config(env)).saison + ':';
@@ -264,7 +332,7 @@ async function parSaison(env) {
 
 export async function recharger(envBrut, maintenant = Date.now()) {
   const env = await parSaison(envBrut);
-  const cfg = await config(env);
+  const cfg = await config(envBrut);
   let e = await env.CACHE.get('cron:etat', 'json');
   // Nouveau cycle si le précédent a démarré il y a plus de 6 jours
   if (!e || maintenant - e.debut > 6 * 86400000) {
@@ -318,7 +386,17 @@ export default {
     try {
       const env = await parSaison(envBrut);
       let m;
-      // Manifeste de l'appli installée : nom et couleur lus dans config.js
+      // Réglages de la page /admin appliqués à l'appli (chargé après config.js ; hors ligne, l'appli garde la dernière version)
+      if (u.pathname === '/api/config.js') {
+        return new Response(`window.CONFIG = ${JSON.stringify(await reglages(envBrut))};
+window.CONFIG_RELAIS = true;
+`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      if (u.pathname.startsWith('/api/admin/')) {
+        try { return json(await admin(req, envBrut, u.pathname.slice('/api/admin/'.length))); }
+        catch (e) { if (e instanceof Refus) return json({ erreur: e.message }, e.status); throw e; }
+      }
+      // Manifeste de l'appli installée : nom et couleur des réglages
       if (u.pathname === '/manifest.webmanifest') {
         const cfg = await config(envBrut);
         return new Response(JSON.stringify({

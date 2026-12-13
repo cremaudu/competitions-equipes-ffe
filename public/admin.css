@@ -1,0 +1,13 @@
+/* Page /admin (en plus de style.css) */
+header a { color:#fff; font-size:13px; opacity:.8; margin-left:auto; }
+label { display:block; margin:10px 0; font-size:14px; }
+label input { display:block; margin-top:4px; }
+label.case { display:flex; align-items:center; gap:8px; margin:6px 0; }
+input[type=color] { width:40px; height:30px; padding:0; flex:none; }
+fieldset { border:1px solid var(--trait); border-radius:8px; margin:12px 0; padding:4px 12px 8px; }
+legend { font-size:14px; font-weight:600; padding:0 4px; }
+.cases { display:flex; flex-wrap:wrap; gap:0 18px; }
+#equipes table { margin-top:8px; }
+#equipes td select { padding:4px; width:auto; }
+#equipes small { color:var(--gris); }
+code { font-size:13px; }

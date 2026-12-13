@@ -70,3 +70,6 @@ table.detail { margin-top:14px; font-size:13px; }
 .carte h2.match { text-align:center; font-size:24px; margin:0; }
 .entete-match .score { font-size:24px; margin:4px 0 0; }
 .note.info-match { font-size:16px; }
+/* Pied de page : lien vers la page d'administration */
+footer { text-align:center; padding:8px 12px 24px; font-size:13px; }
+footer a { color:var(--gris); }

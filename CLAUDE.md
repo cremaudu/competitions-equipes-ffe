@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projet
 
-Application web mobile (PWA) pour les capitaines d'équipes d'échecs d'un club : consulter les résultats des équipes du club, préparer la feuille de match (PV) et l'envoyer au site de la FFE (echecs.asso.fr), très lent les soirs de match. Écrite pour l'Échiquier Domloupéen, elle doit rester utilisable par n'importe quel club : tout ce qui est propre au club vit dans `public/config.js`, rien en dur ailleurs. L'interface et les échanges avec l'utilisateur sont en français.
+Application web mobile (PWA) pour les capitaines d'équipes d'échecs d'un club : consulter les résultats des équipes du club, préparer la feuille de match (PV) et l'envoyer au site de la FFE (echecs.asso.fr), très lent les soirs de match. Écrite pour l'Échiquier Domloupéen, elle doit rester utilisable par n'importe quel club : tout ce qui est propre au club vit dans les réglages (valeurs par défaut dans `public/config.js`, modifiables en ligne depuis la page `/admin`), rien en dur ailleurs. L'interface et les échanges avec l'utilisateur sont en français.
 
 ## Commandes
 
@@ -22,8 +22,11 @@ Application web mobile (PWA) pour les capitaines d'équipes d'échecs d'un club 
   - `/api/club/:ref/equipes` → équipes d'un club avec leur id d'équipe et leur groupe (`ListeEquipes.aspx?ClubRef=`) ; sert à retrouver l'id d'une équipe (la sienne ou l'adversaire) à partir du `clubRef` du classement ;
   - `/api/recherche?action=j1|jr|ar&club=&q=` → `AutoComplete.ashx` de la FFE (public, rapide). `j1` = joueur (`CODE - NOM Prénom Elo`), `jr` = capitaine, `ar` = arbitre (sans `club`) ;
   - `POST /api/connexion` `{login, password}` → tente la connexion sur `Connect.aspx` et renvoie `{ok}` (succès = redirection ou absence du champ mot de passe ; confirmé avec de vrais identifiants, bons et mauvais) ;
-  - `GET /manifest.webmanifest` → manifeste PWA généré à partir de `config.js` (nom de l'appli, couleur).
-- `public/` — interface sans framework ni build. `config.js` est le seul fichier propre au club : saison, nom de l'appli, club (`nom`, `nomComplet`, `ref`, `logo`), couleurs, groupes suivis (`groupes` pour les adultes, `groupesJeunes` facultatif) ; équipes, ids et adversaires sont déduits des pages FFE. `app.js` applique titre, en-tête et couleurs au démarrage ; le worker lit le même fichier par expressions régulières (`config()`), d'où des clés au nom unique et des valeurs littérales simples. `app.js` contient les vues Résultats (par équipe ou compilation par ronde), Connexion capitaine et Feuille de match.
+  - `GET /manifest.webmanifest` → manifeste PWA généré à partir des réglages (nom de l'appli, couleur) ;
+  - `GET /api/config.js` → réglages en vigueur (`window.CONFIG`, plus `window.CONFIG_RELAIS = true`), chargé par `index.html` après `config.js` ;
+  - `/api/admin/*` (page `public/admin.html`, `admin.js`, lien en pied de l'appli) : mot de passe dans le secret Cloudflare `ADMIN_MDP` (`npx wrangler secret put ADMIN_MDP` ; en local `.dev.vars`, ignoré par git — ne jamais l'écrire dans un fichier suivi), envoyé en `Authorization: Bearer`. `GET etat`, `POST config` (champs vérifiés par `valider()`), `DELETE config` (retour à `config.js`). La page propose les groupes d'après `/api/club/:ref/equipes`.
+- Réglages : saison, nom de l'appli, club (`nom`, `titre`, `nomComplet`, `ref`, `logo`), couleurs, groupes suivis (`groupes` pour les adultes, `groupesJeunes`), `echiquiers` ; équipes, ids et adversaires sont déduits des pages FFE. Valeurs par défaut dans `public/config.js`, lu par le worker par expressions régulières (`base()`, d'où des clés au nom unique, en début de ligne, et des valeurs littérales simples), remplacées par celles de `/admin` (clé KV `reglages`, **hors** préfixe de saison ; fusion dans `reglages()`). `app.js` prend `window.CONFIG` (réglages du relais) et le garde dans `localStorage` (clé `reglages`, hors saison, jamais effacée) : hors ligne, `api/config.js` ne se charge pas et l'appli reprend cette copie, sans quoi une saison changée en ligne effacerait les données du téléphone.
+- `public/` — interface sans framework ni build. `app.js` applique titre, en-tête et couleurs au démarrage et contient les vues Résultats (par équipe ou compilation par ronde), Connexion capitaine et Feuille de match.
 - « Sélectionner les joueurs » (accueil de la feuille de match, sans identifiants) : `vueSelection()` dans `app.js`, clé `selection:<idEquipe>:<ronde>` ; « Imprimer » produit un PDF A4 paysage avec `public/pdf.js` (modèle `EquipesPV.aspx`, sans dépendance), une ligne par échiquier, seuls les joueurs du club sont remplis.
 - Nombre d'échiquiers : lu dans `/api/groupe/:id/papier` et appliqué une fois à chaque feuille (`ajusterEchiquiers()`, marque `f.ajuste`) ; `echiquiers` de `config.js` ne sert que de secours.
 - Catégories (`CATS` dans `app.js`) : adultes et jeunes ne sont jamais mélangés (des équipes portent le même nom). Résultats : sélecteur, un choix `sel`/`sel-jeunes` par catégorie, chargement de la seule catégorie affichée. Feuille de match : `optgroup` par catégorie, adultes d'abord. Une équipe s'identifie par son id FFE ou nom + groupe, jamais par son nom seul.
@@ -34,7 +37,7 @@ Application web mobile (PWA) pour les capitaines d'équipes d'échecs d'un club 
 
 ## Changement de saison
 
-Les numéros de groupe FFE sont réattribués chaque saison. Toutes les copies sont donc rangées sous `saison` de `public/config.js` : préfixe `<saison>:` des clés KV (`parSaison()` dans le worker) et `<saison>|` des clés `localStorage` (les clés d'une autre saison sont effacées au démarrage de l'appli). À la rentrée : mettre à jour `saison`, `groupes` et `groupesJeunes` dans `config.js`, redéployer. Le reste (équipes, ids, adversaires) est déduit des pages FFE à partir de `club.ref`.
+Les numéros de groupe FFE sont réattribués chaque saison. Toutes les copies sont donc rangées sous la `saison` des réglages : préfixe `<saison>:` des clés KV (`parSaison()` dans le worker) et `<saison>|` des clés `localStorage` (les clés d'une autre saison sont effacées au démarrage de l'appli). À la rentrée : changer `saison`, `groupes` et `groupesJeunes` dans la page `/admin` (pas de redéploiement). Le reste (équipes, ids, adversaires) est déduit des pages FFE à partir de `club.ref`.
 
 ## Particularités du site FFE
 

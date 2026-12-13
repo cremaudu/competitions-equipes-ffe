@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Administration · Équipes FFE</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <h1>Administration</h1>
+  <a href="/">‹ Retour à l'appli</a>
+</header>
+<main>
+  <form id="connexion" class="carte" hidden>
+    <h2>Connexion</h2>
+    <label>Mot de passe <input type="password" id="mdp" autocomplete="current-password" required></label>
+    <button type="submit" class="btn plein">Entrer</button>
+    <p class="err" id="connexion-err"></p>
+  </form>
+
+  <div id="admin" hidden>
+    <form class="carte" id="reglages">
+      <h2>Réglages</h2>
+      <p class="note" id="reglages-origine"></p>
+
+      <fieldset><legend>Club</legend>
+        <label>Numéro FFE du club (le nombre après <code>ClubRef=</code> ou <code>Ref=</code> dans l'adresse de sa fiche)
+          <input id="ref" type="number" min="1" step="1" required></label>
+        <label>Nom des équipes dans les classements FFE (« Domloup » pour « Domloup 3 »)
+          <input id="nom" maxlength="40" required></label>
+        <label>Titre de l'en-tête (vide : le nom ci-dessus) <input id="titre" maxlength="40"></label>
+        <label>Nom complet du club <input id="nomComplet" maxlength="80"></label>
+        <label>Logo (fichier de public/ ou adresse https, vide : aucun) <input id="logo" maxlength="200"></label>
+      </fieldset>
+
+      <fieldset><legend>Saison et groupes suivis</legend>
+        <label>Saison (à changer chaque rentrée : les copies de l'ancienne saison sont alors écartées)
+          <input id="saison" pattern="\d{4}-\d{4}" placeholder="2026-2027" required></label>
+        <p class="note">Groupes : le nombre après <code>Groupe=</code> dans l'adresse de la page du groupe
+          (<code>Equipes.aspx?Groupe=…</code>), séparés par des virgules. Le bouton ci-dessous les propose d'après la fiche du club.</p>
+        <label>Groupes des équipes adultes <input id="groupes" inputmode="numeric" placeholder="31, 1710, 3291"></label>
+        <label>Groupes des équipes de jeunes (affichés à part) <input id="groupesJeunes" inputmode="numeric" placeholder="2094"></label>
+        <button type="button" class="btn" id="chercher">Chercher les équipes du club sur le site FFE</button>
+        <div id="equipes"></div>
+      </fieldset>
+
+      <label>Nom de l'appli (titre de la page et nom une fois installée) <input id="appli" maxlength="60" required></label>
+      <label>Nombre d'échiquiers tant que celui du groupe n'a pas été lu sur le site FFE
+        <input id="echiquiers" type="number" min="1" max="16" step="1" required></label>
+      <fieldset><legend>Couleurs</legend><div class="cases">
+        <label class="case"><input type="color" id="entete"> Bandeau</label>
+        <label class="case"><input type="color" id="accent"> Accent</label>
+        <label class="case"><input type="color" id="bouton"> Boutons</label>
+      </div></fieldset>
+
+      <div class="ligne">
+        <button type="submit" class="btn plein">Enregistrer</button>
+        <button type="button" class="btn" id="defaut">Revenir à config.js</button>
+      </div>
+      <p class="note" id="reglages-etat"></p>
+    </form>
+
+    <section class="carte">
+      <h2>Recharge du lundi</h2>
+      <p class="note">Le relais recharge ses copies des pages FFE chaque lundi matin. Un groupe ou un club ajouté est lu
+        à sa première consultation dans l'appli (jusqu'à 30 s), puis repris par la recharge suivante.</p>
+      <p class="note" id="cron"></p>
+    </section>
+
+    <p><button type="button" class="btn" id="deconnexion">Se déconnecter</button></p>
+  </div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

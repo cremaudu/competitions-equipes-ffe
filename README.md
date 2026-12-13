@@ -2,7 +2,15 @@
 
 Appli mobile pour les capitaines d'équipes d'échecs : consulter les résultats interclubs de son club et envoyer rapidement les feuilles de match, sans attendre le site de la FFE (echecs.asso.fr), très lent les soirs de match.
 
-Le projet a été écrit pour l'Échiquier Domloupéen. Il s'adapte à un autre club en modifiant un seul fichier de configuration (voir [Adapter à un autre club](#adapter-à-un-autre-club)).
+Le projet a été écrit pour l'Échiquier Domloupéen, mais **n'importe quel club peut l'utiliser**.
+
+> [!TIP]
+> **Votre club aussi peut avoir son appli, gratuitement et sans programmer.**
+> Une fois l'appli déployée sur un compte Cloudflare gratuit (quatre commandes à copier), tout se règle en ligne depuis la page d'administration :
+> numéro FFE du club, groupes suivis (retrouvés automatiquement sur la fiche du club), saison, nom, logo et couleurs.
+> Aucun fichier à modifier, ni pour l'installation ni à chaque rentrée.
+>
+> 👉 [Mettre l'appli en place pour votre club](#mettre-lappli-en-place-pour-votre-club)
 
 > Projet indépendant, sans lien avec la Fédération Française des Échecs. Il lit les pages publiques du site fédéral et remplit le formulaire de saisie à la place du capitaine, avec ses propres identifiants.
 
@@ -12,6 +20,7 @@ Le projet a été écrit pour l'Échiquier Domloupéen. Il s'adapte à un autre 
 - **Feuille de match** : saisie hors ligne des joueurs, résultats, capitaines et arbitre, avec les joueurs de chaque équipe proposés d'office et une recherche par nom ou code FFE.
 - **Sélection des joueurs** : choix des joueurs de l'équipe avant le match et impression (PDF) de la feuille de match papier, sans identifiants.
 - **Envoi à la FFE** : l'appli remplit le formulaire fédéral étape par étape. Un bouton « Validation de la saisie » va jusqu'au bout sans rien enregistrer ; l'envoi réel demande une confirmation.
+- **Administration** (`/admin`, lien en bas de page, protégée par mot de passe) : tous les réglages du club modifiables en ligne.
 
 Les identifiants FFE du capitaine sont demandés à chaque ouverture et ne sont jamais conservés, ni sur le téléphone ni sur le relais.
 
@@ -31,53 +40,73 @@ Le projet tient en deux parties, sans framework ni étape de construction :
 
 Le relais recharge toutes ses copies chaque lundi matin. Le détail est décrit dans [CACHE.md](CACHE.md).
 
-## Installation
+## Mettre l'appli en place pour votre club
 
-Il faut [Node.js](https://nodejs.org) et un compte [Cloudflare](https://dash.cloudflare.com/sign-up) (l'offre gratuite suffit).
+Comptez une vingtaine de minutes. Il faut [Node.js](https://nodejs.org) sur un ordinateur et un compte [Cloudflare](https://dash.cloudflare.com/sign-up) : l'offre gratuite suffit largement pour un club.
+
+### 1. Récupérer le code
 
 ```sh
+git clone https://github.com/cremaudu/competitions-equipes-ffe.git
+cd competitions-equipes-ffe
 npm install
-npx wrangler login
-npx wrangler deploy
 ```
 
-Le premier déploiement crée l'espace de stockage des copies et affiche l'adresse de l'appli, du type `https://competitions-equipes-ffe.<votre-compte>.workers.dev`.
+Sans git : bouton **Code › Download ZIP** en haut de cette page, puis décompresser.
 
-Pour travailler en local :
+Dans `wrangler.jsonc`, **supprimez `"id": "…"`** de la ligne `kv_namespaces` (c'est l'espace de stockage de l'Échiquier Domloupéen) : Cloudflare en créera un pour vous au premier déploiement. C'est la seule modification de fichier nécessaire.
+
+### 2. Déployer
 
 ```sh
-node dev.mjs          # http://localhost:8787
+npx wrangler login              # ouvre le navigateur pour se connecter à Cloudflare
+npx wrangler deploy             # affiche l'adresse de l'appli
+npx wrangler secret put ADMIN_MDP   # mot de passe de la page d'administration, à choisir
 ```
 
-## Adapter à un autre club
+L'adresse est du type `https://competitions-equipes-ffe.<votre-compte>.workers.dev`. Le mot de passe est gardé par Cloudflare, jamais dans les fichiers du projet.
 
-Tout se règle dans `public/config.js` :
+### 3. Régler l'appli en ligne
+
+Ouvrez l'appli, puis le lien **Administration** en bas de page (ou directement `…/admin`), et entrez le mot de passe :
+
+1. **Numéro FFE du club** : le nombre après `ClubRef=` ou `Ref=` dans l'adresse de la fiche du club sur echecs.asso.fr (`FicheClub.aspx?Ref=…` ou `ListeEquipes.aspx?ClubRef=…`).
+2. **Chercher les équipes du club sur le site FFE** : l'appli liste les équipes engagées et leurs groupes. Choisissez pour chaque groupe « Adultes », « Jeunes » ou « Non suivi » ; le nom des équipes est proposé d'office.
+3. **Saison**, **nom de l'appli**, **logo** (adresse `https://…` d'une image, par exemple celle du site du club) et **couleurs** du bandeau, de l'accent et des boutons.
+4. **Enregistrer**. Les réglages s'appliquent à la prochaine ouverture de l'appli.
+
+Il ne reste qu'à envoyer l'adresse aux capitaines, qui peuvent l'installer sur l'écran d'accueil de leur téléphone (menu du navigateur › « Ajouter à l'écran d'accueil »).
+
+Les équipes, leurs identifiants FFE, les adversaires et le nombre d'échiquiers de chaque groupe sont ensuite déduits des pages FFE.
+
+### Pour aller plus loin
+
+- **Valeurs par défaut** : `public/config.js` contient les réglages utilisés tant que rien n'est enregistré dans la page d'administration (ceux de l'Échiquier Domloupéen). Le bouton « Revenir à config.js » de la page d'administration y revient.
+- **Icône** de l'appli installée : `public/icon.svg`, à remplacer si vous le souhaitez, puis `npx wrangler deploy`.
+- **Adresse** : elle commence par le nom du déploiement (`name` dans `wrangler.jsonc`).
+- **Travailler en local** : `node dev.mjs` (<http://localhost:8787>). Le mot de passe de la page d'administration se met alors dans un fichier `.dev.vars` (ignoré par git) : `ADMIN_MDP=…`.
+
+## Réglages
+
+Modifiables dans la page d'administration ; ceux de `public/config.js` servent de valeurs par défaut.
 
 | Réglage | Rôle |
 | --- | --- |
 | `saison` | saison en cours, à changer chaque rentrée |
 | `appli` | nom de l'appli (titre et nom une fois installée) |
-| `club.nom` | début du nom des équipes dans les classements FFE, affiché dans l'en-tête |
+| `club.nom` | début du nom des équipes dans les classements FFE (« Domloup » pour « Domloup 3 ») |
+| `club.titre` | titre de l'en-tête (par défaut : `club.nom`) |
 | `club.nomComplet` | nom complet du club |
 | `club.ref` | numéro du club à la FFE |
-| `club.logo` | image de l'en-tête, à déposer dans `public/` |
+| `club.logo` | image de l'en-tête : adresse `https://…`, ou fichier déposé dans `public/` |
 | `couleurs` | bandeau du haut, couleur d'accent, boutons |
 | `groupes` | numéros des groupes où jouent les équipes adultes du club |
-| `groupesJeunes` | numéros des groupes des équipes de jeunes, affichés à part (`[]` s'il n'y en a pas) |
+| `groupesJeunes` | numéros des groupes des équipes de jeunes, affichés à part |
 | `echiquiers` | nombre d'échiquiers tant que celui du groupe n'a pas été lu sur le site FFE |
-
-Deux éléments restent hors de ce fichier : l'icône de l'appli (`public/icon.svg`, à remplacer) et le nom du déploiement (`name` dans `wrangler.jsonc`), qui donne le début de l'adresse.
-
-Où trouver les valeurs de `config.js` sur le site FFE :
-
-- **`ref`** : le nombre après `ClubRef=` dans l'adresse de la fiche du club (`FicheClub.aspx?Ref=…` ou `ListeEquipes.aspx?ClubRef=…`).
-- **`groupes`** : le nombre après `Groupe=` dans l'adresse de la page de chaque groupe où joue une équipe du club (`Equipes.aspx?Groupe=…`).
-
-Les équipes, leurs identifiants et leurs adversaires sont ensuite déduits des pages FFE.
 
 ## Changement de saison
 
-La FFE réattribue les numéros de groupe chaque saison. À la rentrée, mettre à jour `saison`, `groupes` et `groupesJeunes` dans `public/config.js`, puis redéployer. Les anciennes copies sont alors ignorées par le relais et effacées des téléphones.
+La FFE réattribue les numéros de groupe chaque saison. À la rentrée, dans la page d'administration : changer la saison, cliquer sur « Chercher les équipes du club sur le site FFE », choisir les nouveaux groupes et enregistrer. Les anciennes copies sont alors ignorées par le relais et effacées des téléphones.
 
 ## Limites connues
 

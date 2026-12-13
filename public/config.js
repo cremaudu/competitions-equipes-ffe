@@ -1,4 +1,6 @@
-// Toute la configuration du club est ici. Après modification : npx wrangler deploy.
+// Configuration du club : valeurs par défaut. Tout se modifie aussi en ligne depuis la page /admin
+// (lien « Administration » en bas de l'appli), dont les réglages remplacent ceux de ce fichier.
+// Après modification de ce fichier : npx wrangler deploy.
 // Les textes s'écrivent entre apostrophes ; s'ils en contiennent une, utiliser des guillemets ("L'Échiquier").
 window.CONFIG = {
   // Saison : à changer chaque rentrée, avec la liste des groupes (les anciennes données sont alors écartées)

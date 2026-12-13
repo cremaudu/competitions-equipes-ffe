@@ -1,5 +1,12 @@
 /* Compétitions équipes FFE — interface mobile. Données : relais /api (pages publiques FFE), cache localStorage. */
-const CFG = window.CONFIG;
+// Réglages : config.js, remplacé par les réglages de la page /admin (api/config.js, servi par le relais).
+// Hors ligne, api/config.js ne se charge pas : on reprend la dernière version reçue (clé « reglages », hors saison),
+// sans quoi une saison changée depuis /admin effacerait les données du téléphone.
+let CFG = window.CONFIG;
+try {
+  if (window.CONFIG_RELAIS) localStorage.setItem('reglages', JSON.stringify(CFG));
+  else CFG = JSON.parse(localStorage.getItem('reglages')) ?? CFG;
+} catch {}
 const $vue = document.getElementById('vue');
 const $modal = document.getElementById('modal');
 // Identité du club (config.js) : titre, en-tête, couleurs
@@ -9,9 +16,9 @@ const $modal = document.getElementById('modal');
   if (c.accent) r.setProperty('--jaune', c.accent);
   if (c.bouton) r.setProperty('--bleu', c.bouton);
   document.title = CFG.appli ?? 'Équipes FFE';
-  document.getElementById('club').textContent = CFG.club.titre ?? CFG.club.nom;
+  document.getElementById('club').textContent = CFG.club.titre || CFG.club.nom;
   const logo = document.getElementById('logo');
-  if (CFG.club.logo) { logo.src = CFG.club.logo; logo.alt = CFG.club.nomComplet ?? CFG.club.nom; logo.hidden = false; }
+  if (CFG.club.logo) { logo.src = CFG.club.logo; logo.alt = CFG.club.nomComplet || CFG.club.nom; logo.hidden = false; }
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Tout ce que le téléphone garde est rangé sous la saison de config.js : la FFE réattribue les numéros
@@ -20,7 +27,7 @@ const SAISON = CFG.saison + '|';
 const lire = (k, d = null) => { try { return JSON.parse(localStorage.getItem(SAISON + k)) ?? d; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(SAISON + k, JSON.stringify(v)); } catch {} };
 const oublier = (k) => { try { localStorage.removeItem(SAISON + k); } catch {} };
-try { Object.keys(localStorage).filter((k) => !k.startsWith(SAISON)).forEach((k) => localStorage.removeItem(k)); } catch {}
+try { Object.keys(localStorage).filter((k) => !k.startsWith(SAISON) && k !== 'reglages').forEach((k) => localStorage.removeItem(k)); } catch {}
 
 async function api(path, init) {
   let r;

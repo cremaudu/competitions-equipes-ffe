@@ -103,9 +103,9 @@ Trois choses passent toujours en direct par le site FFE, sans copie nulle part.
 
 ## Le changement de saison
 
-Toutes les copies, sur le relais comme sur le téléphone, sont rangées sous la saison inscrite dans `public/config.js` (`saison: '2026-2027'`). La FFE réattribue les numéros de groupe d'une saison à l'autre : sans cela, d'anciennes données pourraient être servies sous un numéro réutilisé.
+Toutes les copies, sur le relais comme sur le téléphone, sont rangées sous la saison des réglages (`saison: '2026-2027'`, page d'administration ou `public/config.js`). La FFE réattribue les numéros de groupe d'une saison à l'autre : sans cela, d'anciennes données pourraient être servies sous un numéro réutilisé.
 
-À la rentrée, il suffit de modifier dans `public/config.js` la saison et la liste des groupes, puis de redéployer :
+À la rentrée, il suffit de changer la saison et les groupes dans la page d'administration (`/admin`), sans redéployer :
 
 - le relais repart de copies neuves (les anciennes restent stockées mais ne sont plus lues) ;
-- chaque téléphone efface ses anciennes données à la première ouverture, y compris les feuilles de match de la saison passée.
+- chaque téléphone efface ses anciennes données à sa première ouverture en ligne, y compris les feuilles de match de la saison passée.
